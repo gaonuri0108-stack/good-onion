@@ -1,0 +1,44 @@
+const $=(s,e=document)=>e.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 자료 더 보기: 탭마다 파일 하나만 받아서 그림(다른 서버 호출 없음). 만드는 곳 engine/public_more.py
+const X=v=>v==null?'-':v>=20?'20배 넘음':(v<2?v.toFixed(2):v.toFixed(1))+'배',ym=m=>`${String(m).slice(2,4)}.${String(m).slice(4,6)}`,UP='막 오르기 시작',DN='막 내려오기 시작',
+ chip=s=>`<span class="ct ${s==UP||s=='새 공시'?'a':s==DN?'z':''}">${E(s)}</span>`,usd=v=>v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+v+'M',won=v=>v>=1e4?(v/1e4).toFixed(1)+'조 원':v>=1?Math.round(v).toLocaleString()+'억 원':v+'억 원',
+ back=(m,n)=>{const t=Math.floor(m/100)*12+m%100-1-n;return`${String(Math.floor(t/12)).slice(2)}.${String(t%12+1).padStart(2,'0')}`},wk=(d,n)=>{const t=new Date(d+'T00:00:00Z');t.setUTCDate(t.getUTCDate()-n);return t.toISOString().slice(2,10).replaceAll('-','.')};
+function sk(a,k,o){   // 작은 그래프. k=1이면 가운데 점선이 '1년 전과 같음'
+ if(!a||a.filter(v=>v!=null).length<3)return'';const z=a.filter(v=>v!=null),W=132,H=36,p=4,mx=Math.max(...z,k?1:0),mn=k?Math.min(...z,1):Math.min(...z)*.8,n=a.length,x=i=>p+(W-2*p)*i/(n-1),y=v=>p+(H-2*p)*(1-(v-mn)/((mx-mn)||1)),e=a.reduce((q,v,i)=>v!=null?i:q,0);
+ return`<svg class=sk viewBox="0 0 ${W} ${H}" role=img aria-label="흐름" data-a='${JSON.stringify(a)}' data-k=${k?1:0} data-o="${o||''}">${k?`<line x1=${p} x2=${W-p} y1=${y(1)} y2=${y(1)} stroke="#D1D6DB" stroke-dasharray="3 3"/>`:''}<path d="${a.map((v,i)=>v==null?'':`${i&&a[i-1]!=null?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" fill=none stroke="#3182F6" stroke-width=1.8 stroke-linejoin=round /><circle cx=${x(e)} cy=${y(a[e])} r=2.8 fill="#3182F6"/></svg>`}
+const TD=(c,h,l)=>`<td class=${c}${l?` data-l="${l}"`:''}>${h}</td>`;
+const T={
+ search:{n:'급증 검색어',h:['검색어','1년 전의','지금','3년 흐름','뜬 나라','회사','회사 매출에서'],
+  p:d=>`상장사 이름과 제품의 구글 검색이 1년 전의 몇 배인지 보는 표예요. ${ym(d.at.replaceAll('-',''))}.${d.at.slice(8)} 주까지, 최근 8주 기준이에요.`,note:'막 오르기 시작한 말이 위에 있고, 그 안에서는 회사 매출에서 큰 몫인 말부터예요. 매출 비중에는 AI가 추정한 값이 섞여 있어서 확인이 필요해요. "새로 생긴 말"은 1년 전 검색이 거의 없어 배수를 못 재요.',
+  g:[['전체'],['미국'],['전 세계'],['한국'],['일본'],['유럽','영국 독일 프랑스 이탈리아 스페인 포르투갈 네덜란드 벨기에 스위스 오스트리아 스웨덴 노르웨이 덴마크 핀란드 폴란드 그리스 아일랜드 체코 헝가리'],['중남미','브라질 멕시코 아르헨티나 칠레 콜롬비아'],['동남아·인도','인도네시아 태국 베트남 말레이시아 필리핀 싱가포르 인도'],['그 밖','중국 홍콩 대만 호주 뉴질랜드 캐나다 아랍에미리트 사우디아라비아 남아공 잠비아 튀르키예']],
+  f:(r,g)=>r.g.some(x=>g[1]?g[1].split(' ').includes(x):x==g[0]),t:r=>r.q+r.d+r.c+r.g.join(),u:r=>r.q.toLowerCase()+r.c,
+  r:(r,d,k)=>TD('n',`<b>${E(r.q)}</b><small>${E(r.d)}</small>`)+TD('v',r.x==null?'<b>-</b>':`<b>${X(r.x)}</b>`)+TD('s',chip(r.st))+TD('p',sk(r.s,0,'w'+d.at))+TD('x',E(r.g.slice(0,3).join(', '))+(r.g.length>3?` 외 ${r.g.length-3}곳`:k?` 외 ${k}곳`:''),'나라')+TD('w',E(r.c||'-'),'회사')+TD('x',E(r.b||'확인 전'),'비중')},
+ item:{n:'수출입 품목',h:['품목','금액 1년 전의','지금','3년 흐름','단가 1년 전의','최근 3달 금액','만드는 한국 상장사'],
+  p:d=>`최근 3달 수출입 금액이 1년 전보다 25% 넘게 늘고 더 빨라진 품목만 모은 표예요. ${[...new Set(Object.values(d.at))].sort().reverse().map(m=>`${Object.keys(d.at).filter(k=>d.at[k]==m).map(k=>k.split(' ')[0]).filter((x,i,a)=>a.indexOf(x)==i).join('·')}은 ${ym(m)}월`).join(', ')}까지예요.`,note:'석 달 전만 해도 그대로였는데 막 늘기 시작한 품목이 위에 있고, 그 안에서는 만드는 한국 상장사가 있는 품목부터예요. 품목 금액은 나라 전체 숫자라 한 회사의 매출이 아니고, 회사 연결은 AI가 정리한 것이라 확인이 필요해요. 단가는 무게 1kg당 값이에요.',
+  g:[['전체'],['한국 수출'],['미국 수입'],['일본 수출'],['한국 수입'],['미국 수출'],['일본 수입']],f:(r,g)=>r.f==g[0],t:r=>r.n+r.h+r.c.join(),
+  r:r=>TD('n',`<b>${E(r.n)}</b><small>${E(r.f)} · ${r.h}</small>`)+TD('v',`<b>${X(r.x)}</b>`)+TD('s',chip(r.st))+TD('p',sk(r.s,0,'m'+(r.e||r.m)))+TD('x',X(r.u),'단가')+TD('x',usd(r.v),'최근 3달')+TD('w',r.c.length?E(r.c.join(', '))+(r.nc>3?` 외 ${r.nc-3}곳`:''):'-','만드는 곳')},
+ kpi:{n:'산업 지표',h:['지표','1년 전의','지금','최근 2년 배수','석 달 전에는','자료 달','출처'],
+  p:d=>`여러 나라의 주문·물가·건설투자·수출·월매출이 1년 전의 몇 배인지 한 줄로 맞춘 표예요. 가장 새 자료는 ${ym(d.at)}월이에요.`,note:'그래프의 점선은 1년 전과 같은 높이예요. 선이 점선 위로 올라서면 늘기 시작한 것이고, 아래로 내려가면 줄기 시작한 거예요. 막 꺾인 지표가 위에 있어요. 대만 회사는 산업의 흐름을 빨리 보려고 업종으로만 보여드려요.',
+  g:0,f:(r,g)=>r.g==g[0],t:r=>r.n+r.g+r.d,
+  r:r=>TD('n',`<b>${E(r.n)}</b><small>${E(r.d||r.g)}</small>`)+TD('v',`<b>${X(r.x)}</b>`)+TD('s',chip(r.st))+TD('p',sk(r.s,1,'m'+r.m.slice(0,6)))+TD('x',X(r.p),'석 달 전에는')+TD('x',r.m.length>6?`${ym(r.m)}.${r.m.slice(6)}`:ym(r.m),'자료')+TD('x',E(r.r),'출처')},
+ order:{n:'새 수주 공시',h:['회사','작년 매출 대비','공시한 날','금액','무엇을','누구에게'],
+  p:d=>`최근 60일에 나온 수주 공시 중 회사 크기에 비해 큰 ${d.rows.length}건이에요. ${ym(d.at.replaceAll('-',''))}.${d.at.slice(8)}까지, 정정과 해지 공시는 뺐어요.`,note:'계약 이름을 누르면 공시 원문이 열려요. 여러 해에 걸친 계약도 있어서 전부 올해 매출이 되는 것은 아니에요.',
+  g:[['최근 순'],['작년 매출 대비 큰 순']],o:(R,g)=>g[0]=='최근 순'?R:[...R].sort((a,b)=>b.x-a.x),t:r=>r.c+r.t+r.b+r.g,
+  r:r=>TD('n',`<b>${E(r.c)}</b><small>${E(r.g)}</small>`)+TD('v',`<b>${r.x>=200?(r.x/100).toFixed(1)+'배':r.x+'%'}</b>`)+TD('s',`<span class=mut>${r.d.slice(2,4)}.${r.d.slice(4,6)}.${r.d.slice(6)}</span>`)+TD('p',won(r.v))+TD('w',`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${E(r.no)}" target=_blank rel=noopener>${E(r.t)}</a>`)+TD('w',E(r.b),'상대')},
+ co:{n:'회사별로 보기',h:['회사','함께 뛰는 자료','3년 흐름','지금 보이는 자료'],
+  p:d=>`앞의 자료를 회사마다 한 줄로 모은 표예요. 회사 이름이나 종목번호로 찾을 수 있어요. ${ym(d.at.replaceAll('-',''))}.${d.at.slice(8)} 계산이에요.`,note:'수출, 검색, 수주처럼 서로 다른 자료가 함께 뛰는 회사가 위에 있어요. 공장 수출은 그 회사 매출과 같이 움직인 지역·품목만 골랐어요. 자료가 겹쳤다는 뜻일 뿐 좋은 회사라는 뜻은 아니에요.',
+  g:[['전체'],['한국 회사'],['해외 회사']],f:(r,g)=>(g[0]=='한국 회사')==!!r.kr,t:r=>r.n+r.k+r.d+r.L.map(l=>l.t).join(),
+  r:(r,d)=>TD('n',`<b>${E(r.n)}</b><small>${E(r.d)}${r.k?`${r.d?' · ':''}${r.k}`:''}</small>`)+TD('v',`<b>${r.up?r.up+'가지':'-'}</b>`)+TD('p',sk(r.s,0,''))+TD('w',r.L.map(l=>`<span class=cl><span class=mut>${E(l.k)}</span> ${E(l.t)}${l.x==null?'':l.k=='새 공시'?` <b>작년 매출의 ${l.x>=2?l.x.toFixed(1)+'배':Math.round(l.x*100)+'%'}</b>`:` <b>${X(l.x)}</b>`}${l.k=='새 공시'?'':chip(l.st)}</span>`).join(''))}},
+ KS=Object.keys(T),DT={},ST={};let cur;
+async function show(k){cur=k;const c=T[k],m=$('#m');document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==k;b.className=on?'on':'';on?(b.setAttribute('aria-current','page'),b.scrollIntoView({block:'nearest',inline:'center'})):b.removeAttribute('aria-current')});
+ if(!DT[k]){m.innerHTML='<div class=empty>자료를 불러오고 있어요</div>';DT[k]=await fetch(`data/more_${k}.json`).then(r=>r.ok?r.json():null).catch(()=>null)}if(cur!=k)return;const d=DT[k];if(!d){m.innerHTML='<div class=empty>자료를 불러오지 못했어요. 새로고침해 주세요</div>';return}
+ const G=c.g||[['전체'],...d.gs.map(x=>[x])],s=ST[k]=ST[k]||{g:0,q:'',n:25};document.title=`${c.n} · 착한 양파`;
+ m.innerHTML=`<h2>${c.n}</h2><p class=mut style="margin:6px 0 0">${c.p(d)}</p><div class=top><input id=q type=search placeholder="이름으로 찾기" aria-label="${c.n}에서 찾기" value="${E(s.q)}"></div><div class=pl>${G.map((g,i)=>`<button class="pill ${i==s.g?'on':''}" data-g=${i}>${E(g[0])}</button>`).join('')}</div><div id=ls></div><p class=mut style="margin-top:22px;font-size:14px">${c.note} 참고 자료이고 투자 권유가 아니에요.</p>`;
+ const draw=()=>{const g=G[s.g],q=s.q.trim().toLowerCase();let R=d.rows;if(c.o)R=c.o(R,g);else if(s.g)R=R.filter(r=>c.f(r,g));if(q)R=R.filter(r=>c.t(r).toLowerCase().includes(q));
+  const more={};if(c.u&&!s.g){const u=new Map();R.forEach(r=>{const z=c.u(r);if(u.has(z))more[z]=(more[z]||0)+1;else u.set(z,r)});R=[...u.values()]}   // 여러 나라에서 뜬 같은 말은 한 줄로
+  $('#ls').innerHTML=R.length?`<div class=tw><table class=ls><thead><tr>${c.h.map((h,i)=>`<th${/^(만드는|회사$|무엇|누구|지금 보이는)/.test(h)&&i?' class=w':''}>${h}</th>`).join('')}</tr></thead><tbody>${R.slice(0,s.n).map(r=>`<tr>${c.r(r,d,c.u&&more[c.u(r)])}</tr>`).join('')}</tbody></table></div>${R.length>s.n?`<button class=mb>더 보기 (${s.n}/${R.length.toLocaleString()})</button>`:''}`:'<div class=empty>찾는 이름이 없어요. 다른 말로 찾아보세요</div>';const b=$('.mb');if(b)b.onclick=()=>{s.n+=25;draw()}};
+ $('#q').oninput=e=>{s.q=e.target.value;s.n=25;draw()};m.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{s.g=+b.dataset.g;s.n=25;m.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('on',x==b));draw()});draw()}
+document.addEventListener('pointermove',e=>{const v=e.target.closest&&e.target.closest('svg.sk'),t=$('#tip');if(!v||!v.dataset.o){t.style.display='none';return}const a=JSON.parse(v.dataset.a),b=v.getBoundingClientRect(),i=Math.max(0,Math.min(a.length-1,Math.round(((e.clientX-b.left)/b.width*132-4)/124*(a.length-1)))),o=v.dataset.o,n=a.length-1-i,w=o[0]=='w'?wk(o.slice(1),28*n):back(+o.slice(1),n),z=a[a.length-1];if(a[i]==null){t.style.display='none';return}
+ t.textContent=`${w} ${v.dataset.k=='1'?'1년 전의 '+X(a[i]):z?`지금의 ${Math.round(a[i]/z*100)}%`:''}`;t.style.display='block';t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=Math.max(8,e.clientY-t.offsetHeight-10)+'px'});
+$('nav').innerHTML=KS.map(k=>`<button data-t=${k}>${T[k].n}</button>`).join('');document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.t});
+const route=()=>{const k=location.hash.slice(1);window.scrollTo(0,0);show(T[k]?k:KS[0])};addEventListener('hashchange',route);route();
