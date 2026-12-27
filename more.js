@@ -10,7 +10,7 @@ const btBig=r=>r.err>30,btHot=r=>r.rise>=1.15&&r.yoy>=10&&!btBig(r)&&r.rise*(1-r
  btEnd=r=>`<p class=mut>평소 오차 ${r.err}%${r.n&&r.n<8?`(${r.n}분기만 확인)`:''}${r.up!=null?`, 주가는 2년 바닥의 ${r.up.toFixed(1)}배`:''}${r.sep?'. 자회사를 뺀 본사 매출이에요':''}</p>`,
  btList=(R,card)=>{const S=btSort(R),A=S.filter(btHot),B=S.filter(r=>!btHot(r)&&!btBig(r)),C=S.filter(btBig),g=(t,d,Z)=>Z.length?`<h3 class=bh3>${t} <small>${Z.length}곳${d}</small></h3><div class=btg>${Z.map(card).join('')}</div>`:'';return g('급증',', 다음 매출이 직전 분기보다 15% 넘게 높아 보이는 곳',A)+g(A.length?'나머지':'회사',', 직전 분기보다 높은 순',B)+g('숫자는 참고만',', 평소에도 30% 넘게 빗나가서 숫자를 그대로 믿기 어려운 곳',C)};
 
-const btP=r=>`<div class=btc>${btTop(r)}${btEnd(r)}</div>`;
+const btP=r=>`<div class=btc>${btTop(r)}${r.ct?`<p>${E(r.ct)}</p>`:''}${btEnd(r)}</div>`;
 // 자료 더 보기: 탭마다 파일 하나만 받아서 그림(다른 서버 호출 없음). 만드는 곳 engine/public_more.py
 const X=v=>v==null?'-':v>=20?'20배 넘음':(v<2?v.toFixed(2):v.toFixed(1))+'배',ym=m=>`${String(m).slice(2,4)}.${String(m).slice(4,6)}`,UP='막 오르기 시작',DN='막 내려오기 시작',
  chip=s=>`<span class="ct ${s==UP||s=='새 공시'?'a':s==DN?'z':''}">${E(s)}</span>`,usd=v=>v>=1000?'$'+(v/1000).toFixed(1)+'B':'$'+v+'M',won=v=>v>=1e4?(v/1e4).toFixed(1)+'조 원':v>=1?Math.round(v).toLocaleString()+'억 원':v+'억 원',
@@ -59,14 +59,14 @@ const T={
  co:{n:'매출 미리 보기',
   p:d=>`수출입 숫자로 다음 매출을 실적 발표 전에 미리 계산해 본 회사 ${d.rows.length}곳이에요. 매출과의 상관이 0.85를 넘는 곳만 남겼어요. 파란 점이 검은 선보다 높이 솟은 회사가 맨 위예요.`,note:'급증은 계산한 다음 매출이 직전 분기보다 15% 넘게 높고, 1년 전보다도 10% 넘게 늘었고, 평소 오차만큼 빗나가도 직전 분기보다 높은 곳이에요. 이 문턱은 감으로 정했어요. 상관은 1이면 매출과 똑같이 움직였다는 뜻이에요. 수출입으로 어림한 값이라 실제 매출과 달라요. 회사마다 적은 평소 오차만큼은 틀릴 수 있고, 매출이 늘어도 이익이 같이 늘지는 않을 수 있어요.',
   g:[['전체'],['급증']],f:(r,g)=>btHot(r),t:r=>r.nm+r.k+r.what.reg+r.what.prod,
-  list:R=>`<p class="mut btl" style="margin-top:16px"><span><i style="background:#333d4b"></i>발표한 매출</span><span><i style="background:#3182f6"></i>수출입으로 계산한 매출</span><span>옅은 막대는 평소 오차만큼</span></p>${btList(R,btP)}`},
+  list:(R,d)=>`<p class="mut btl" style="margin-top:16px"><span><i style="background:#333d4b"></i>발표한 매출</span><span><i style="background:#3182f6"></i>수출입으로 계산한 매출</span>${d.cn?`<span><i style="background:repeating-linear-gradient(90deg,#e8590c 0 4px,transparent 4px 7px)"></i>${E(d.cn)}</span>`:''}<span>옅은 막대는 평소 오차만큼</span></p>${btList(R,btP)}`},
  order:{n:'새 수주 공시',h:['회사','작년 매출 대비','공시한 날','금액','무엇을','누구에게'],
   p:d=>`최근 60일에 나온 수주 공시 중 회사 크기에 비해 큰 ${d.rows.length}건이에요. ${ym(d.at.replaceAll('-',''))}.${d.at.slice(8)}까지, 정정과 해지 공시는 뺐어요.`,note:'계약 이름을 누르면 공시 원문이 열려요. 여러 해에 걸친 계약도 있어서 전부 올해 매출이 되는 것은 아니에요.',
   g:[['최근 순'],['작년 매출 대비 큰 순']],o:(R,g)=>g[0]=='최근 순'?R:[...R].sort((a,b)=>b.x-a.x),t:r=>r.c+r.t+r.b+r.g,
   r:r=>TD('n',`<b>${E(r.c)}</b><small>${E(r.g)}</small>`)+TD('v',`<b>${r.x>=200?(r.x/100).toFixed(1)+'배':r.x+'%'}</b>`)+TD('s',`<span class=mut>${r.d.slice(2,4)}.${r.d.slice(4,6)}.${r.d.slice(6)}</span>`)+TD('p',won(r.v))+TD('w',`<a href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${E(r.no)}" target=_blank rel=noopener>${E(r.t)}</a>`)+TD('w',E(r.b),'상대')}},
  KS=Object.keys(T).filter(k=>!T[k].in),DT={},ST={};let cur;
 async function show(k){cur=k;const c=T[k],m=$('#m');document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.t==(c.in||k);b.className=on?'on':'';on?(b.setAttribute('aria-current','page'),b.scrollIntoView({block:'nearest',inline:'center'})):b.removeAttribute('aria-current')});
- if(!DT[k]){m.innerHTML='<div class=empty>자료를 불러오고 있어요</div>';DT[k]=await fetch(`data/more_${k}.json?v=7a9c91cba7`).then(r=>r.ok?r.json():null).catch(()=>null)}if(cur!=k)return;const d=DT[k];if(!d){m.innerHTML='<div class=empty>자료를 불러오지 못했어요. 새로고침해 주세요</div>';return}
+ if(!DT[k]){m.innerHTML='<div class=empty>자료를 불러오고 있어요</div>';DT[k]=await fetch(`data/more_${k}.json?v=739afe828b`).then(r=>r.ok?r.json():null).catch(()=>null)}if(cur!=k)return;const d=DT[k];if(!d){m.innerHTML='<div class=empty>자료를 불러오지 못했어요. 새로고침해 주세요</div>';return}
  const G=c.g||[['전체'],...d.gs.map(x=>[x])],s=ST[k]=ST[k]||{g:0,q:'',n:25};const F=T[c.in];document.title=`${(F||c).n} · 착한 양파`;
  m.innerHTML=`<h2>${(F||c).n}</h2><p class=mut style="margin:6px 0 0">${c.p(d)}</p><div class=top><input id=q type=search placeholder="이름으로 찾기" aria-label="${c.n}에서 찾기" value="${E(s.q)}"></div>${F?`<div class=pl>${F.g.map((g,i)=>`<button class="pill ${F.go[g[0]]==k?'on':''}" data-f=${i}>${g[0]}</button>`).join('')}</div>`:''}<div class=pl>${G.map((g,i)=>`<button class="pill ${i==s.g?'on':''}" data-g=${i}>${E(g[0])}</button>`).join('')}</div><div id=ls></div><p class=mut style="margin-top:22px;font-size:14px">${c.note} 참고 자료이고 투자 권유가 아니에요.</p>`;
  const draw=()=>{const g=G[s.g],q=s.q.trim().toLowerCase();let R=d.rows;if(c.o)R=c.o(R,g);else if(s.g)R=R.filter(r=>c.f(r,g));if(q)R=R.filter(r=>c.t(r).toLowerCase().includes(q));
